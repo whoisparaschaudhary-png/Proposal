@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Real Estate Platform — Project Proposal</title>
+  <script>
+    // Auth guard — runs before anything renders
+    (async function() {
+      const token = sessionStorage.getItem('proposal_token');
+      const email = sessionStorage.getItem('proposal_email');
+      if (!token || !email) {
+        window.location.replace('/');
+        throw new Error('Unauthorized');
+      }
+      try {
+        const res = await fetch('/api/check?token=' + encodeURIComponent(token) + '&email=' + encodeURIComponent(email));
+        const data = await res.json();
+        if (!data.valid) {
+          sessionStorage.clear();
+          window.location.replace('/');
+          throw new Error('Unauthorized');
+        }
+      } catch(e) {
+        if (e.message === 'Unauthorized') throw e;
+        // Network error — allow if token exists (offline graceful)
+      }
+    })();
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f4f6f9;
+      color: #1a1a2e;
+      font-size: 13px;
+    }
+
+    .page {
+      width: 210mm;
+      margin: 0 auto;
+      background: white;
+    }
+
+    /* ── COVER PAGE ── */
+    .cover {
+      min-height: 297mm;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 60px 50px;
+      text-align: center;
+      position: relative;
+      page-break-after: always;
+    }
+
+    .cover::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    .cover-badge {
+      background: rgba(229, 57, 53, 0.2);
+      border: 1px solid rgba(229, 57, 53, 0.5);
+      color: #ef5350;
+      padding: 6px 18px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 30px;
+    }
+
+    .cover h1 {
+      font-size: 38px;
+      font-weight: 800;
+      color: white;
+      line-height: 1.2;
+      margin-bottom: 16px;
+    }
+
+    .cover h1 span { color: #e53935; }
+
+    .cover-subtitle {
+      font-size: 15px;
+      color: rgba(255,255,255,0.6);
+      margin-bottom: 50px;
+      font-weight: 300;
+    }
+
+    .cover-divider {
+      width: 60px;
+      height: 3px;
+      background: #e53935;
+      margin: 0 auto 50px;
+      border-radius: 2px;
+    }
+
+    .cover-meta {
+      display: flex;
+      gap: 40px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .cover-meta-item { text-align: center; }
+
+    .cover-meta-item .label {
+      font-size: 10px;
+      color: rgba(255,255,255,0.4);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 6px;
+    }
+
+    .cover-meta-item .value {
+      font-size: 14px;
+      color: white;
+      font-weight: 600;
+    }
+
+    .cover-footer {
+      position: absolute;
+      bottom: 40px;
+      left: 0; right: 0;
+      text-align: center;
+      color: rgba(255,255,255,0.25);
+      font-size: 11px;
+    }
+
+    /* ── CONTENT SECTIONS ── */
+    .content {
+      padding: 50px;
+      page-break-after: always;
+    }
+
+    .content:last-child { page-break-after: auto; }
+
+    .section-tag {
+      display: inline-block;
+      background: #fce4e4;
+      color: #e53935;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 4px;
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      font-size: 24px;
+      font-weight: 800;
+      color: #1a1a2e;
+      margin-bottom: 6px;
+    }
+
+    h2 span { color: #e53935; }
+
+    .section-desc {
+      color: #666;
+      font-size: 12px;
+      margin-bottom: 30px;
+      line-height: 1.7;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+
+    .overview-card {
+      background: #f8f9fc;
+      border: 1px solid #e8ecf0;
+      border-radius: 12px;
+      padding: 20px 16px;
+      text-align: center;
+    }
+
+    .overview-card .icon { font-size: 24px; margin-bottom: 10px; }
+    .overview-card .card-label { font-size: 10px; color: #999; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .overview-card .card-value { font-size: 13px; font-weight: 700; color: #1a1a2e; }
+
+    .phase-block { margin-bottom: 30px; border-left: 3px solid #e53935; padding-left: 20px; }
+
+    .phase-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+
+    .phase-number {
+      background: #e53935;
+      color: white;
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; flex-shrink: 0;
+    }
+
+    .phase-title { font-size: 15px; font-weight: 700; color: #1a1a2e; }
+
+    .phase-duration {
+      margin-left: auto;
+      background: #f0f4ff; color: #3f51b5;
+      padding: 3px 10px; border-radius: 20px;
+      font-size: 10px; font-weight: 600;
+    }
+
+    .feature-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+
+    .feature-item {
+      display: flex; align-items: flex-start; gap: 8px;
+      font-size: 11.5px; color: #444; line-height: 1.5;
+    }
+
+    .feature-item::before { content: '✓'; color: #e53935; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+
+    .tech-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+
+    .tech-card { background: #f8f9fc; border: 1px solid #e8ecf0; border-radius: 10px; padding: 14px; }
+    .tech-card .tech-label { font-size: 10px; color: #999; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .tech-card .tech-value { font-size: 12px; font-weight: 600; color: #1a1a2e; }
+
+    .budget-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    .budget-table thead tr { background: #1a1a2e; }
+    .budget-table thead th { color: white; padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.5px; }
+    .budget-table tbody tr { border-bottom: 1px solid #f0f0f0; }
+    .budget-table tbody tr:nth-child(even) { background: #fafafa; }
+    .budget-table tbody tr:hover { background: #fce4e4; }
+    .budget-table td { padding: 12px 16px; font-size: 12px; color: #333; }
+    .budget-table td:last-child { font-weight: 600; color: #1a1a2e; }
+    .budget-total-row { background: #e53935 !important; }
+    .budget-total-row td { color: white !important; font-weight: 700 !important; font-size: 13px !important; padding: 14px 16px !important; }
+
+    .note-box {
+      background: #fff8e1; border-left: 4px solid #ffc107;
+      border-radius: 0 8px 8px 0; padding: 14px 18px; margin-top: 20px;
+      font-size: 11.5px; color: #5d4037; line-height: 1.7;
+    }
+
+    .timeline { margin-top: 20px; }
+    .timeline-row { display: flex; align-items: stretch; margin-bottom: 4px; }
+    .timeline-month { width: 80px; font-size: 11px; font-weight: 600; color: #e53935; padding: 10px 0; flex-shrink: 0; }
+    .timeline-bar-wrap { flex: 1; position: relative; background: #f5f5f5; border-radius: 6px; overflow: hidden; }
+    .timeline-bar { height: 100%; min-height: 36px; background: linear-gradient(90deg, #1a1a2e, #0f3460); border-radius: 6px; display: flex; align-items: center; padding: 0 14px; }
+    .timeline-bar span { color: white; font-size: 11px; font-weight: 500; }
+
+    .team-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 20px; }
+    .team-card { background: #f8f9fc; border: 1px solid #e8ecf0; border-radius: 12px; padding: 16px 14px; text-align: center; }
+    .team-icon { font-size: 26px; margin-bottom: 10px; }
+    .team-role { font-size: 11px; font-weight: 700; color: #1a1a2e; margin-bottom: 6px; }
+    .team-desc { font-size: 10px; color: #888; line-height: 1.5; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 16px; }
+    .col-card { background: #f8f9fc; border: 1px solid #e8ecf0; border-radius: 12px; padding: 20px; }
+    .col-card h4 { font-size: 13px; font-weight: 700; color: #1a1a2e; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .col-card ul { list-style: none; }
+    .col-card ul li { font-size: 11.5px; color: #555; padding: 5px 0; border-bottom: 1px solid #eee; display: flex; align-items: center; gap: 8px; }
+    .col-card ul li:last-child { border-bottom: none; }
+    .col-card ul li::before { content: '→'; color: #e53935; font-size: 10px; flex-shrink: 0; }
+
+    .doc-footer { background: #1a1a2e; color: rgba(255,255,255,0.5); text-align: center; padding: 20px; font-size: 10px; }
+    .doc-footer strong { color: white; }
+
+    @media print {
+      body { background: white; }
+      .page { width: 100%; margin: 0; }
+      .cover { min-height: 100vh; }
+      .content { page-break-inside: avoid; }
+      .print-btn { display: none; }
+      .top-bar { display: none; }
+    }
+
+    @page { size: A4; margin: 0; }
+
+    .print-btn {
+      position: fixed; bottom: 30px; right: 30px;
+      background: #e53935; color: white; border: none;
+      padding: 14px 28px; border-radius: 30px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      box-shadow: 0 4px 20px rgba(229,57,53,0.4); z-index: 1000;
+    }
+
+    .print-btn:hover { background: #c62828; }
+
+    .top-bar {
+      position: fixed; top: 0; left: 0; right: 0;
+      background: #1a1a2e; color: white;
+      padding: 10px 24px; font-size: 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      z-index: 999; box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+    }
+
+    .top-bar .viewer { display: flex; align-items: center; gap: 10px; }
+    .top-bar .dot { width: 8px; height: 8px; background: #4caf50; border-radius: 50%; }
+    .top-bar .logout { font-size: 11px; color: rgba(255,255,255,0.5); cursor: pointer; text-decoration: underline; }
+    .top-bar .logout:hover { color: white; }
+
+    body { padding-top: 40px; }
+  </style>
+</head>
+<body>
+
+  <!-- Viewer top bar -->
+  <div class="top-bar">
+    <div class="viewer">
+      <div class="dot"></div>
+      <span>Viewing as <strong id="viewer-email"></strong></span>
+    </div>
+    <span class="logout" onclick="logout()">Sign Out</span>
+  </div>
+
+  <button class="print-btn" onclick="window.print()">⬇ Save as PDF</button>
+
+  <div class="page">
+
+    <!-- ══ COVER PAGE ══ -->
+    <div class="cover">
+      <div class="cover-badge">Confidential Project Proposal</div>
+      <h1>Real Estate<br/><span>Property Listing</span><br/>Platform</h1>
+      <p class="cover-subtitle">Web Application · Mobile Application · SEO · Digital Marketing</p>
+      <div class="cover-divider"></div>
+      <div class="cover-meta">
+        <div class="cover-meta-item">
+          <div class="label">Prepared For</div>
+          <div class="value">Ashish Soni</div>
+          <div style="font-size:11px; color:rgba(255,255,255,0.45); margin-top:3px;">Devraaj Buildmaster Pvt. Ltd.</div>
+          <div style="font-size:10px; color:rgba(255,255,255,0.3); margin-top:2px;">#29 Modern Valley, Block A, Khara</div>
+        </div>
+        <div class="cover-meta-item">
+          <div class="label">Date</div>
+          <div class="value">March 2026</div>
+        </div>
+        <div class="cover-meta-item">
+          <div class="label">Total Budget</div>
+          <div class="value">₹12,00,000 – ₹22,00,000</div>
+        </div>
+        <div class="cover-meta-item">
+          <div class="label">Timeline</div>
+          <div class="value">6 – 12 Months</div>
+        </div>
+      </div>
+      <div class="cover-footer">Confidential — For Client Use Only</div>
+    </div>
+
+    <!-- ══ OVERVIEW ══ -->
+    <div class="content">
+      <div class="section-tag">Project Overview</div>
+      <h2>What We're <span>Building</span></h2>
+      <p class="section-desc">
+        A full-featured international real estate property listing platform covering web, mobile, search engine optimization, and digital marketing — designed for the Indian market with global reach.
+      </p>
+
+      <div class="overview-grid">
+        <div class="overview-card"><div class="icon">🌐</div><div class="card-label">Platform</div><div class="card-value">Property Listing</div></div>
+        <div class="overview-card"><div class="icon">🗺️</div><div class="card-label">Market</div><div class="card-value">International</div></div>
+        <div class="overview-card"><div class="icon">📅</div><div class="card-label">Timeline</div><div class="card-value">6 – 12 Months</div></div>
+        <div class="overview-card"><div class="icon">💰</div><div class="card-label">Budget</div><div class="card-value">₹12L – ₹22L</div></div>
+      </div>
+
+      <div class="section-tag">Deliverables</div>
+      <h2>Project <span>Phases</span></h2>
+      <p class="section-desc">The project is divided into 5 structured phases to ensure smooth delivery and quality at each stage.</p>
+
+      <div class="phase-block">
+        <div class="phase-header">
+          <div class="phase-number">1</div>
+          <div class="phase-title">Discovery & Design</div>
+          <div class="phase-duration">Weeks 1 – 4</div>
+        </div>
+        <div class="feature-grid">
+          <div class="feature-item">Stakeholder requirement gathering</div>
+          <div class="feature-item">Competitor analysis (99acres, MagicBricks etc.)</div>
+          <div class="feature-item">User personas — Buyer, Seller, Agent, Admin</div>
+          <div class="feature-item">UI/UX wireframes and design system</div>
+          <div class="feature-item">Tech stack finalization</div>
+          <div class="feature-item">Infrastructure & hosting plan</div>
+        </div>
+      </div>
+
+      <div class="phase-block">
+        <div class="phase-header">
+          <div class="phase-number">2</div>
+          <div class="phase-title">Web Application</div>
+          <div class="phase-duration">Weeks 5 – 20</div>
+        </div>
+        <div class="feature-grid">
+          <div class="feature-item">Property listings — search, filter, sort</div>
+          <div class="feature-item">Map-based property search (Google Maps)</div>
+          <div class="feature-item">Property detail pages with photos & videos</div>
+          <div class="feature-item">Agent & Agency profiles</div>
+          <div class="feature-item">User dashboards — saved searches, favourites</div>
+          <div class="feature-item">Admin panel — listing & user management</div>
+          <div class="feature-item">Multi-currency & multi-language support</div>
+          <div class="feature-item">Lead capture — inquiry forms, WhatsApp</div>
+          <div class="feature-item">EMI / Mortgage calculator</div>
+          <div class="feature-item">Reviews & ratings system</div>
+        </div>
+      </div>
+
+      <div class="phase-block">
+        <div class="phase-header">
+          <div class="phase-number">3</div>
+          <div class="phase-title">Mobile Application (iOS & Android)</div>
+          <div class="phase-duration">Weeks 12 – 28</div>
+        </div>
+        <div class="feature-grid">
+          <div class="feature-item">All core web features on mobile</div>
+          <div class="feature-item">GPS-based "Properties Near Me"</div>
+          <div class="feature-item">Push notifications — new listings, price drops</div>
+          <div class="feature-item">In-app chat between buyer and agent</div>
+          <div class="feature-item">Offline favourites</div>
+          <div class="feature-item">Camera integration for agent listing uploads</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ TECH STACK ══ -->
+    <div class="content">
+      <div class="section-tag">Technology</div>
+      <h2>Tech <span>Stack</span></h2>
+      <p class="section-desc">Industry-standard, scalable technologies chosen for performance, SEO compatibility, and long-term maintainability.</p>
+
+      <strong style="font-size:12px; color:#666; display:block; margin-bottom:8px;">WEB APPLICATION</strong>
+      <div class="tech-grid">
+        <div class="tech-card"><div class="tech-label">Frontend</div><div class="tech-value">Next.js (React) — SSR for SEO</div></div>
+        <div class="tech-card"><div class="tech-label">Backend</div><div class="tech-value">Node.js / Django REST API</div></div>
+        <div class="tech-card"><div class="tech-label">Database</div><div class="tech-value">PostgreSQL + Redis</div></div>
+        <div class="tech-card"><div class="tech-label">Search Engine</div><div class="tech-value">Elasticsearch / Algolia</div></div>
+        <div class="tech-card"><div class="tech-label">Maps</div><div class="tech-value">Google Maps API / Mapbox</div></div>
+        <div class="tech-card"><div class="tech-label">Storage & Hosting</div><div class="tech-value">AWS S3 + AWS / GCP</div></div>
+      </div>
+
+      <strong style="font-size:12px; color:#666; display:block; margin: 20px 0 8px;">MOBILE APPLICATION</strong>
+      <div class="tech-grid">
+        <div class="tech-card"><div class="tech-label">Framework</div><div class="tech-value">React Native (iOS + Android)</div></div>
+        <div class="tech-card"><div class="tech-label">Notifications</div><div class="tech-value">Firebase (FCM)</div></div>
+        <div class="tech-card"><div class="tech-label">Authentication</div><div class="tech-value">JWT + Google / Facebook OAuth</div></div>
+      </div>
+
+      <div class="section-tag" style="margin-top:30px;">Strategy</div>
+      <h2>SEO & Digital <span>Marketing</span></h2>
+      <p class="section-desc">A data-driven strategy to grow organic traffic and generate quality leads from Day 1.</p>
+
+      <div class="two-col">
+        <div class="col-card">
+          <h4>🔍 SEO Strategy</h4>
+          <ul>
+            <li>Server-side rendering for all listing pages</li>
+            <li>Schema Markup (RealEstateListing, LocalBusiness)</li>
+            <li>Auto-generated XML sitemaps</li>
+            <li>hreflang tags for multi-language/region</li>
+            <li>Core Web Vitals optimisation</li>
+            <li>City-level landing pages</li>
+            <li>Blog & content hub for real estate</li>
+            <li>Google Search Console + SEMrush setup</li>
+          </ul>
+        </div>
+        <div class="col-card">
+          <h4>📣 Digital Marketing</h4>
+          <ul>
+            <li>Google Ads (PPC) — high-intent buyers</li>
+            <li>Meta Ads (Facebook + Instagram)</li>
+            <li>YouTube property showcase ads</li>
+            <li>WhatsApp marketing campaigns</li>
+            <li>Email marketing & listing alerts</li>
+            <li>Retargeting — listing viewers</li>
+            <li>Monthly analytics reporting</li>
+            <li>Google Analytics 4 + Meta Pixel setup</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ BUDGET ══ -->
+    <div class="content">
+      <div class="section-tag">Cost Breakdown</div>
+      <h2>Budget <span>Estimate (INR)</span></h2>
+      <p class="section-desc">Pricing is benchmarked to Indian market rates with a quality-first approach. All figures include design, development, testing, and deployment.</p>
+
+      <table class="budget-table">
+        <thead>
+          <tr><th>#</th><th>Component</th><th>Scope</th><th>Estimated Budget (INR)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>01</td><td><strong>Discovery & UI/UX Design</strong></td><td>Requirements, wireframes, design system</td><td>₹1,00,000 – ₹2,00,000</td></tr>
+          <tr><td>02</td><td><strong>Web Application</strong></td><td>Frontend + Backend + Admin panel + APIs</td><td>₹4,00,000 – ₹7,00,000</td></tr>
+          <tr><td>03</td><td><strong>Mobile Application</strong></td><td>React Native — iOS & Android</td><td>₹3,00,000 – ₹6,00,000</td></tr>
+          <tr><td>04</td><td><strong>SEO Setup & Optimisation</strong></td><td>Technical, on-page, content strategy</td><td>₹75,000 – ₹1,50,000</td></tr>
+          <tr><td>05</td><td><strong>Digital Marketing (6 months)</strong></td><td>Google Ads, Meta Ads, Email, WhatsApp</td><td>₹1,50,000 – ₹3,00,000</td></tr>
+          <tr><td>06</td><td><strong>Infrastructure & DevOps</strong></td><td>AWS/GCP setup, CI/CD, SSL, monitoring</td><td>₹75,000 – ₹1,50,000</td></tr>
+          <tr><td>07</td><td><strong>QA & Testing</strong></td><td>Manual + automated testing, bug fixes</td><td>₹50,000 – ₹1,00,000</td></tr>
+          <tr class="budget-total-row"><td colspan="3"><strong>TOTAL ESTIMATED BUDGET</strong></td><td><strong>₹12,00,000 – ₹22,00,000</strong></td></tr>
+        </tbody>
+      </table>
+
+      <div class="note-box">
+        <strong>Note:</strong> Pricing is based on Indian market development rates. Infrastructure costs (AWS/GCP, Google Maps API, SMS) are ongoing monthly charges and are <strong>not included</strong> above. Marketing ad spend is also separate from the management fee quoted.
+      </div>
+
+      <div style="margin-top: 30px;">
+        <div class="section-tag">Payment</div>
+        <h2>Payment <span>Milestones</span></h2>
+        <p class="section-desc">Structured to align with project delivery milestones, ensuring transparency and trust.</p>
+        <table class="budget-table">
+          <thead><tr><th>Milestone</th><th>Deliverable</th><th>Payment %</th></tr></thead>
+          <tbody>
+            <tr><td>Project Kickoff</td><td>Signed agreement + project start</td><td><strong>25%</strong></td></tr>
+            <tr><td>Design Approval</td><td>UI/UX designs finalized and approved</td><td><strong>15%</strong></td></tr>
+            <tr><td>Web MVP Launch</td><td>Core web app live on staging</td><td><strong>25%</strong></td></tr>
+            <tr><td>Mobile App Launch</td><td>iOS + Android app live on stores</td><td><strong>25%</strong></td></tr>
+            <tr><td>Final Handover</td><td>Full delivery, training, documentation</td><td><strong>10%</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ TIMELINE & TEAM ══ -->
+    <div class="content">
+      <div class="section-tag">Delivery Plan</div>
+      <h2>Project <span>Timeline</span></h2>
+      <p class="section-desc">A phased delivery approach to ensure continuous progress and early value delivery.</p>
+
+      <div class="timeline">
+        <div class="timeline-row"><div class="timeline-month">Month 1</div><div class="timeline-bar-wrap"><div class="timeline-bar" style="width:100%"><span>Discovery, Requirements & UI/UX Design</span></div></div></div>
+        <div class="timeline-row"><div class="timeline-month">Month 2–3</div><div class="timeline-bar-wrap"><div class="timeline-bar" style="width:100%"><span>Web Application Development (Core Features)</span></div></div></div>
+        <div class="timeline-row"><div class="timeline-month">Month 3</div><div class="timeline-bar-wrap"><div class="timeline-bar" style="width:80%; background: linear-gradient(90deg, #2e7d32, #388e3c)"><span>Web MVP Live — SEO Setup Begins</span></div></div></div>
+        <div class="timeline-row"><div class="timeline-month">Month 4–5</div><div class="timeline-bar-wrap"><div class="timeline-bar" style="width:100%"><span>Full Web App + Mobile App Development</span></div></div></div>
+        <div class="timeline-row"><div class="timeline-month">Month 5</div><div class="timeline-bar-wrap"><div class="timeline-bar" style="width:80%; background: linear-gradient(90deg, #2e7d32, #388e3c)"><span>Full Web Launch + Digital Marketing Begins</span></div></div></div>
+        <div class="timeline-row"><div class="timeline-month">Month 6–7</div><div class="timeline-bar-wrap"><div class="timeline-bar" style="width:100%"><span>Mobile App Beta Testing + Final QA</span></div></div></div>
+        <div class="timeline-row"><div class="timeline-month">Month 8</div><div class="timeline-bar-wrap"><div class="timeline-bar" style="width:80%; background: linear-gradient(90deg, #2e7d32, #388e3c)"><span>Mobile App Live on App Store & Play Store</span></div></div></div>
+        <div class="timeline-row"><div class="timeline-month">Month 9–12</div><div class="timeline-bar-wrap"><div class="timeline-bar" style="width:100%; background: linear-gradient(90deg, #6a1b9a, #7b1fa2)"><span>SEO Growth + Marketing Optimization + Support</span></div></div></div>
+      </div>
+
+      <div class="section-tag" style="margin-top:36px;">People</div>
+      <h2>Recommended <span>Team</span></h2>
+      <p class="section-desc">A lean, experienced team structured for efficient delivery of all project components.</p>
+
+      <div class="team-grid">
+        <div class="team-card"><div class="team-icon">📋</div><div class="team-role">Project Manager</div><div class="team-desc">Coordination, client communication & sprint planning</div></div>
+        <div class="team-card"><div class="team-icon">🎨</div><div class="team-role">UI/UX Designer</div><div class="team-desc">Wireframes, prototypes & design system</div></div>
+        <div class="team-card"><div class="team-icon">💻</div><div class="team-role">Frontend Developer</div><div class="team-desc">Next.js web UI & React Native mobile</div></div>
+        <div class="team-card"><div class="team-icon">⚙️</div><div class="team-role">Backend Developer</div><div class="team-desc">APIs, database & third-party integrations</div></div>
+        <div class="team-card"><div class="team-icon">☁️</div><div class="team-role">DevOps Engineer</div><div class="team-desc">Infrastructure, CI/CD & deployments</div></div>
+        <div class="team-card"><div class="team-icon">🔍</div><div class="team-role">SEO Specialist</div><div class="team-desc">Technical + on-page + content SEO</div></div>
+        <div class="team-card"><div class="team-icon">📣</div><div class="team-role">Digital Marketer</div><div class="team-desc">Paid ads, campaigns & analytics</div></div>
+        <div class="team-card"><div class="team-icon">🧪</div><div class="team-role">QA Engineer</div><div class="team-desc">Testing across web & mobile platforms</div></div>
+      </div>
+    </div>
+
+    <!-- ══ FOOTER ══ -->
+    <div class="doc-footer">
+      <strong>Confidential Project Proposal</strong> &nbsp;·&nbsp; Real Estate Property Listing Platform &nbsp;·&nbsp; March 2026<br/>
+      Prepared for <strong>Ashish Soni</strong> — Devraaj Buildmaster Pvt. Ltd., #29 Modern Valley, Block A, Khara &nbsp;·&nbsp;
+      This document is prepared exclusively for the client and may not be shared without prior written consent.
+    </div>
+
+  </div>
+
+  <script>
+    // Show viewer email in top bar
+    const email = sessionStorage.getItem('proposal_email') || '';
+    document.getElementById('viewer-email').textContent = email;
+
+    function logout() {
+      sessionStorage.clear();
+      window.location.replace('/');
+    }
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "routes": [
+    { "src": "/api/(.*)", "dest": "/api/$1" },
+    { "src": "/proposal.html", "dest": "/proposal.html" },
+    { "src": "/", "dest": "/index.html" }
+  ]
+}

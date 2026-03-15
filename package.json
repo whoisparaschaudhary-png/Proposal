@@ -1,0 +1,8 @@
+{
+  "name": "devraaj-proposal",
+  "version": "1.0.0",
+  "description": "Secure proposal viewer for Devraaj Buildmaster Pvt. Ltd.",
+  "engines": {
+    "node": "24.x"
+  }
+}

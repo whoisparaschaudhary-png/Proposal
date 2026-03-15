@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Proposal — Devraaj Buildmaster Pvt. Ltd.</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: white;
+      border-radius: 20px;
+      padding: 48px 44px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.4);
+    }
+    .logo {
+      width: 48px;
+      height: 48px;
+      background: #e53935;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      margin-bottom: 24px;
+    }
+    .card h1 {
+      font-size: 22px;
+      font-weight: 800;
+      color: #1a1a2e;
+      margin-bottom: 6px;
+    }
+    .card p {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 32px;
+      line-height: 1.6;
+    }
+    .card p strong { color: #1a1a2e; }
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+    input[type="email"] {
+      width: 100%;
+      padding: 14px 16px;
+      border: 2px solid #e8ecf0;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border-color 0.2s;
+      color: #1a1a2e;
+    }
+    input[type="email"]:focus { border-color: #e53935; }
+    button {
+      width: 100%;
+      margin-top: 16px;
+      padding: 15px;
+      background: #e53935;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    button:hover { background: #c62828; }
+    button:active { transform: scale(0.98); }
+    button:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+    .error {
+      margin-top: 14px;
+      background: #fce4e4;
+      border: 1px solid #ef9a9a;
+      color: #c62828;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      display: none;
+    }
+    .loading {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .divider {
+      border: none;
+      border-top: 1px solid #f0f0f0;
+      margin: 28px 0;
+    }
+    .secure-note {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: #aaa;
+    }
+    .secure-note span { font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">🏢</div>
+    <h1>View Your Proposal</h1>
+    <p>
+      This proposal has been prepared exclusively for <strong>Ashish Soni</strong>,<br/>
+      <strong>Devraaj Buildmaster Pvt. Ltd.</strong><br/><br/>
+      Enter your email address to access the document.
+    </p>
+
+    <label for="email">Your Email Address</label>
+    <input type="email" id="email" placeholder="Enter your email" autocomplete="email"/>
+    <button id="btn" onclick="verify()">Access Proposal →</button>
+    <div class="error" id="error"></div>
+
+    <hr class="divider"/>
+    <div class="secure-note">
+      <span>🔒</span>
+      This is a private document. Unauthorized access is restricted.
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('email').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') verify();
+    });
+
+    async function verify() {
+      const email = document.getElementById('email').value.trim();
+      const btn = document.getElementById('btn');
+      const errorEl = document.getElementById('error');
+
+      errorEl.style.display = 'none';
+
+      if (!email) {
+        errorEl.textContent = 'Please enter your email address.';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loading"></span>Verifying...';
+
+      try {
+        const res = await fetch('/api/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.token) {
+          sessionStorage.setItem('proposal_token', data.token);
+          sessionStorage.setItem('proposal_email', email);
+          window.location.href = '/proposal.html';
+        } else {
+          errorEl.textContent = data.error || 'Access denied. This proposal is not addressed to this email.';
+          errorEl.style.display = 'block';
+          btn.disabled = false;
+          btn.innerHTML = 'Access Proposal →';
+        }
+      } catch (err) {
+        errorEl.textContent = 'Something went wrong. Please try again.';
+        errorEl.style.display = 'block';
+        btn.disabled = false;
+        btn.innerHTML = 'Access Proposal →';
+      }
+    }
+  </script>
+</body>
+</html>
